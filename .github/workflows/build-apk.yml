@@ -1,0 +1,49 @@
+name: Build Android APK
+on:
+  push:
+    branches: [main]
+    paths: [1-source.tar.gz, .github/workflows/build-apk.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: french-latest-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Reuse preview signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/jy-french.keystore
+          key: french-debug-signing-v1
+      - name: Build and verify APK
+        run: |
+          sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+          mkdir project
+          tar -xzf 1-source.tar.gz -C project
+          cd project
+          bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jy-French-APK
+          path: project/dist/Jy-French.apk
+      - name: Publish latest APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view latest-apk >/tmp/french-release 2>&1; then
+            gh release upload latest-apk project/dist/Jy-French.apk --clobber
+          else
+            gh release create latest-apk project/dist/Jy-French.apk --target "$GITHUB_SHA" --title 'فرنساوي بالصوت | معاينة للأندرويد' --notes 'درسين بصوت فرنساوي ومعنى بالمصري. أندرويد 8 أو أحدث. شغّال من غير نت.'
+          fi
+          gh release view latest-apk --json url,assets
