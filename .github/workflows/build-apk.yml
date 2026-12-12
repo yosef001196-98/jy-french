@@ -28,7 +28,8 @@ jobs:
           key: french-debug-signing-v1
       - name: Build and verify APK
         run: |
-          sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+          SDKMANAGER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" -name sdkmanager -type f -print -quit)"
+          "$SDKMANAGER" 'platforms;android-34' 'build-tools;34.0.0'
           mkdir project
           tar -xzf 1-source.tar.gz -C project
           cd project
